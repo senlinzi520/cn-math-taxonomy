@@ -4,15 +4,15 @@
 **所有上游同步只走 `upstream`，自己的提交只落 `dev`。**
 本文件由开发者和 AI 共同维护，动手前先读，改完更新第 11 节。
 
-基线（2026-11-13，上游变动后由第 4 节流程刷新）：
+基线（2026-12-03，上游变动后由第 4 节流程刷新）：
 
 | 项 | 值 |
 | --- | --- |
 | 上游（原作者） | `https://github.com/xiaoyang111222/cn-math-taxonomy.git` |
 | 本 fork | `https://github.com/senlinzi520/cn-math-taxonomy.git` |
-| `main` | `3ecd054`，纯上游镜像，不提交 |
-| `dev` | `7890641`，开发线，已推送（本文件的更新提交紧随其后） |
-| `sw.js` VERSION | `v20`（随上游变） |
+| `main` | `34aee11`，纯上游镜像，不提交 |
+| `dev` | `803bc40`，开发线，已推送（本文件的更新提交紧随其后） |
+| `sw.js` VERSION | `v21`（本 fork 自管，数据大版本变动时加一） |
 
 ## 1. 目标与边界
 
@@ -53,6 +53,17 @@ git log --oneline HEAD..upstream/main     # 先看上游改了什么，再决定
 git merge upstream/main                    # 合进 dev
 git checkout main && git merge --ff-only upstream/main && git checkout dev   # 镜像 main
 ```
+
+**2026-11-26 起上游只保留数据与数据工具链**（提交 `6cb36a8`：网站源码迁出至私有仓）。直接 merge 会删掉本站的 `assets/`、`children/`、`diagnose/`、`explore/`、`screenshots/`、`index.html`、`sw.js` 等。合并后必须从快照把站点文件恢复回来：
+
+```bash
+git tag dev-before-upstream-<日期>
+git merge --no-ff upstream/main
+git restore --source=dev-before-upstream-<日期> --staged --worktree -- assets children diagnose explore screenshots sw.js index.html manifest.webmanifest FORK.md .nojekyll
+# 再按 git diff --diff-filter=D --name-only <快照> upstream/main -- scripts tests docs 逐个 restore，跳过上游故意删除的坏脚本
+```
+
+CI 冲突也要手工合：保留上游新增的数据检查，同时把本 fork 的站点测试和 `[main, dev]` 触发补回去；`tests/test_ci_workflow.js` 里上游「数据仓不含网站源码」的断言必须改成站点壳断言。
 
 ### 4.2 只跟数据、不跟代码
 
@@ -136,7 +147,9 @@ node tests/test_engine.js
 
 | 事项 | 说明 |
 | --- | --- |
-| 数据规模 | `questions.json` 约 10MB、`topics.json` 3.2MB、`dependencies.json` 986KB，由 `scripts/*.py` 全量重写 |
+| 数据规模 | 2026-12-03 上游：4,234 知识点、6,671 先修边、17,104 题（11 学科）；`questions.json` 与 `data/questions/<学科>.json` 并存，均由 `scripts/*.py` 全量重写，不手改 |
+| 上游拆仓 | `6cb36a8` 起上游不再放网站源码，只留数据/工具；本站文件靠第 4.1 节流程保留，不能裸 merge |
+| 新增学科 | 上游新增思想政治（`politics` / `cnz_` / `czs-`，高中七册）；本站已在引擎、首页、图谱、诊断、档案与盲区里适配，`sw.js` 升 v21 |
 | 无构建步骤 | 纯静态站，改完直接部署；部署脚本只拷白名单目录 |
 | 部署环境变量 | `CLOUDFLARE_API_TOKEN`、`CLOUDFLARE_ACCOUNT_ID` 必填，`CF_PAGES_PROJECT` 选填（默认上游项目名，fork 必须覆盖） |
 | 统计 | `assets/stats-config.js` 的 `endpoint` 已留空，本站不向第三方发事件；要统计填自己的地址 |
@@ -174,3 +187,6 @@ node tests/test_engine.js
 | 2026-11-13 | `719539e` | 删除全站顶部「儿童智商测试」横幅与导航「关于」，清理 `.top-banner` 样式 |
 | 2026-11-13 | `c1f0691` | 删除导航「资源搜索」、首页智商测试卡片、诊断结果页入口，PWA 引导图地址栏改本站域名 |
 | 2026-11-13 | `7890641` | 截图脚本同步清理横幅/卡片/结果页入口的断言与截图任务 |
+| 2026-12-03 | — | 打快照 `dev-before-upstream-2026-12-03`，抓取并评估上游 `3ecd054..34aee11`（含拆仓与 v2026.11.26/27 标签） |
+| 2026-12-03 | `803bc40` | 合并上游数据与工具链并保留本站源码；引擎补初中综实/旧版课时/必修四与选必册次解析、选项大小写精确匹配；站点适配思想政治（含导航/入口/档案/盲区）、化学与物理新册次；CI 保留站点测试并纳入上游新增数据检查；`sw.js` v20→v21 |
+| 2026-12-03 | — | 更新本文件基线、拆仓后的同步流程与已知事实 |
