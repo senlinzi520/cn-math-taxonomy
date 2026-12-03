@@ -161,6 +161,17 @@ body.subject-chemistry {
   --logo-fold: #ffffff;
 }
 
+body.subject-politics {
+  --brand: #9b1c1c;
+  --brand-strong: #701515;
+  --brand-soft: #fdf0f0;
+  --on-brand: #ffffff;
+  --focus: #9b1c1c;
+  --accent: #9b1c1c;
+  --logo-sheet: #f7d9d9;
+  --logo-fold: #ffffff;
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
@@ -308,6 +319,16 @@ body.subject-chemistry {
     --accent: #ff8a65;
     --logo-sheet: #7a2614;
     --logo-fold: #de3b16;
+  }
+  body.subject-politics {
+    --brand: #fca5a5;
+    --brand-strong: #fecaca;
+    --brand-soft: #581515;
+    --on-brand: #3e0e0e;
+    --focus: #fecaca;
+    --accent: #fca5a5;
+    --logo-sheet: #6b1f1f;
+    --logo-fold: #9b1c1c;
   }
 }
 

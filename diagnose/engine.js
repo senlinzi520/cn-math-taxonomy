@@ -565,7 +565,7 @@
     // 资源页没有写进某一课的项目，例如「七年级上册 待核」。仍算进该册，不假装有单元号。
     const pend = /^([一二三四五六七八九])年级([上下全])册 待核$/.exec(s);
     if (pend) return { volume: pend[1] + pend[2], chapterNo: '待核', chapterName: '未挂到具体单元', section: '' };
-    const pi = /^([一二三四五六])年级([上下])册 (综合与实践) (.+)$/.exec(s);
+    const pi = /^([一二三四五六七八九])年级([上下])册 (综合与实践|旧版课时) (.+)$/.exec(s);
     if (pi) return { volume: pi[1] + pi[2], chapterNo: pi[3], chapterName: pi[4], section: '' };
     // 小学英语复习 / Recycle（如「四年级上册 复习 Let's help!」）
     const prev = /^([一二三四五六])年级([上下])册 (复习) (.+)$/.exec(s);
@@ -585,34 +585,36 @@
     if (hs) return { volume: hs[1], chapterNo: hs[2], chapterName: hs[3], section: '' };
     const m = /^(\S+) (第\S+章) (\S+?)(?: (\S+))?$/.exec(s);
     if (m) return { volume: m[1], chapterNo: m[2], chapterName: m[3], section: m[4] || '' };
-    // 高中化学章名可以有多个词，例如「铁 金属材料」「物质结构 元素周期律」，绪言也没有「第×章」。
-    // 只在上面的通用格式对不上、且首词是必修一/二/三时使用，物理和数学已经对上的章节保持原样。
-    const book = /^(必修[一二三])(?:\s+(.+))?$/.exec(s);
+    // 高中化学章名可以有多个词，例如「铁 金属材料」「物质结构 元素周期律」，绪言/引言也没有「第×章」。
+    // 只在上面的通用格式对不上、且首词是必修一/二/三或选必一/二/三时使用，物理和数学已经对上的章节保持原样。
+    const book = /^(必修[一二三四上下]|选必[一二三四上中下])(?:\s+(.+))?$/.exec(s);
     if (book) {
       const rest = book[2] || '';
-      if (!rest || rest === '绪言') {
+      if (!rest || rest === '绪言' || rest === '引言') {
         return { volume: book[1], chapterNo: rest || '绪言', chapterName: '', section: '' };
       }
-      const ch = /^(第\S+章)\s+(.+)$/.exec(rest);
+      const ch = /^(第\S+?(?:章|单元))\s+(.+)$/.exec(rest);
       if (ch) {
         let body = ch[2];
         let section = '';
-        const sec = /^(.*)\s(\d+(?:\.\d+)*|整理与提升|实验活动\d+)$/.exec(body);
+        const sec = /^(.*)\s(\d+(?:\.\d+)*|整理与提升|实验活动\d+|第\d+课(?:时)?)$/.exec(body);
         if (sec && sec[1]) {
           body = sec[1];
           section = sec[2];
         }
         return { volume: book[1], chapterNo: ch[1], chapterName: body, section: section };
       }
+      const words = rest.split(/\s+/);
+      if (words.length > 1) return { volume: book[1], chapterNo: words[0], chapterName: words.slice(1).join(' '), section: '' };
       return { volume: book[1], chapterNo: rest, chapterName: '', section: '' };
     }
     return { volume: '', chapterNo: '', chapterName: s, section: '' };
   }
 
-  /** 学科：显式 subject 优先，否则 cne_ 是英语、cnp_ 是物理、cnc_ 是语文、cns_ 是科学、cnd_ 是道德与法治、cnh_ 是历史、cng_ 是地理、cnb_ 是生物、cnk_ 是化学，其余算数学。 */
+  /** 学科：显式 subject 优先，否则 cne_ 是英语、cnp_ 是物理、cnc_ 是语文、cns_ 是科学、cnd_ 是道德与法治、cnh_ 是历史、cng_ 是地理、cnb_ 是生物、cnk_ 是化学、cnz_ 是思想政治，其余算数学。 */
   function subjectOf(topic) {
     if (!topic) return 'math';
-    if (topic.subject === 'english' || topic.subject === 'math' || topic.subject === 'physics' || topic.subject === 'chinese' || topic.subject === 'science' || topic.subject === 'morality' || topic.subject === 'history' || topic.subject === 'geography' || topic.subject === 'biology' || topic.subject === 'chemistry') return topic.subject;
+    if (topic.subject === 'english' || topic.subject === 'math' || topic.subject === 'physics' || topic.subject === 'chinese' || topic.subject === 'science' || topic.subject === 'morality' || topic.subject === 'history' || topic.subject === 'geography' || topic.subject === 'biology' || topic.subject === 'chemistry' || topic.subject === 'politics') return topic.subject;
     if (String(topic.id || '').indexOf('cne_') === 0) return 'english';
     if (String(topic.id || '').indexOf('cnp_') === 0) return 'physics';
     if (String(topic.id || '').indexOf('cnc_') === 0) return 'chinese';
@@ -622,6 +624,7 @@
     if (String(topic.id || '').indexOf('cng_') === 0) return 'geography';
     if (String(topic.id || '').indexOf('cnb_') === 0) return 'biology';
     if (String(topic.id || '').indexOf('cnk_') === 0) return 'chemistry';
+    if (String(topic.id || '').indexOf('cnz_') === 0) return 'politics';
     return 'math';
   }
 
@@ -654,8 +657,14 @@
       '必修第二册': ['必修二', '必修二（必修第二册）'],
       '必修三': ['必修三', '必修三（必修第三册）'],
       '必修第三册': ['必修三', '必修三（必修第三册）'],
+      '必修四': ['必修四', '必修四（必修第四册）'],
+      '必修上': ['必修上', '必修上（必修上册）'],
+      '必修下': ['必修下', '必修下（必修下册）'],
       '选必四': ['选必四', '选必四（选择性必修第四册）'],
-      '选择性必修第四册': ['选必四', '选必四（选择性必修第四册）']
+      '选择性必修第四册': ['选必四', '选必四（选择性必修第四册）'],
+      '选必上': ['选必上', '选必上（选择性必修上册）'],
+      '选必中': ['选必中', '选必中（选择性必修中册）'],
+      '选必下': ['选必下', '选必下（选择性必修下册）']
     };
     let volumes = null;
     let label = '';
@@ -981,8 +990,10 @@
     const m = /^[(（]?([A-Za-z])[)）.．、:：]?$/.exec(raw);
     if (m) letter = m[1].toUpperCase();
     else {
+      // 选项文字可能只靠大小写区分（如 DD / dd / Dd），先做区分大小写的精确匹配。
+      const exact = choices.find(function (c) { return String(c.text).trim() === raw; });
       const n = normalizeText(raw);
-      const hit = choices.find(function (c) { return normalizeText(c.text) === n; });
+      const hit = exact || choices.find(function (c) { return normalizeText(c.text) === n; });
       if (hit) letter = hit.key;
     }
     if (!letter || keys.indexOf(letter) < 0) return { verdict: 'manual', reason: 'unrecognized' };

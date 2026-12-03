@@ -3,13 +3,13 @@
   'use strict';
   var raw = location.hash.replace(/^#/, '');
   try { raw = decodeURIComponent(raw); } catch (e) { /* 保持原样 */ }
-  if (/^(?:cnm|cne|cnp|cnc|cns|cnd|cnh|cng|cnb|cnk)_[A-Za-z0-9]+$/.test(raw)) return;
+  if (/^(?:cnm|cne|cnp|cnc|cns|cnd|cnh|cng|cnb|cnk|cnz)_[A-Za-z0-9]+$/.test(raw)) return;
 
   var CN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
   var subjectParam = new URLSearchParams(location.search).get('subject');
-  var subject = subjectParam === 'english' || subjectParam === 'physics' || subjectParam === 'chinese' || subjectParam === 'science' || subjectParam === 'morality' || subjectParam === 'history' || subjectParam === 'geography' || subjectParam === 'biology' || subjectParam === 'chemistry' ? subjectParam : 'math';
-  var PREFIX = { math: 'cnm_', english: 'cne_', physics: 'cnp_', chinese: 'cnc_', science: 'cns_', morality: 'cnd_', history: 'cnh_', geography: 'cng_', biology: 'cnb_', chemistry: 'cnk_' };
-  var STD_PREFIX = { math: 'cms-', english: 'ces-', physics: 'cps-', chinese: 'ccs-', science: 'css-', morality: 'cds-', history: 'chs-', geography: 'cgs-', biology: 'cbs-', chemistry: 'cks-' };
+  var subject = subjectParam === 'english' || subjectParam === 'physics' || subjectParam === 'chinese' || subjectParam === 'science' || subjectParam === 'morality' || subjectParam === 'history' || subjectParam === 'geography' || subjectParam === 'biology' || subjectParam === 'chemistry' || subjectParam === 'politics' ? subjectParam : 'math';
+  var PREFIX = { math: 'cnm_', english: 'cne_', physics: 'cnp_', chinese: 'cnc_', science: 'cns_', morality: 'cnd_', history: 'cnh_', geography: 'cng_', biology: 'cnb_', chemistry: 'cnk_', politics: 'cnz_' };
+  var STD_PREFIX = { math: 'cms-', english: 'ces-', physics: 'cps-', chinese: 'ccs-', science: 'css-', morality: 'cds-', history: 'chs-', geography: 'cgs-', biology: 'cbs-', chemistry: 'cks-', politics: 'czs-' };
 
   function withSubject(href) {
     if (subject === 'math' || !href || href.indexOf('subject=') >= 0 || href.indexOf('http') === 0) return href;
@@ -25,6 +25,7 @@
   document.body.classList.toggle('subject-geography', subject === 'geography');
   document.body.classList.toggle('subject-biology', subject === 'biology');
   document.body.classList.toggle('subject-chemistry', subject === 'chemistry');
+  document.body.classList.toggle('subject-politics', subject === 'politics');
   document.querySelectorAll('.subject-link').forEach(function (link) {
     var on = link.getAttribute('data-subject') === subject;
     link.classList.toggle('on', on);
@@ -152,6 +153,19 @@
     if (cdemo) {
       cdemo.setAttribute('href', 'diagnose/?subject=chemistry&grade=' + encodeURIComponent('九上') + '&demo=1');
       cdemo.textContent = '先看一遍演示：九年级上册化学';
+    }
+  } else if (subject === 'politics') {
+    document.title = '思想政治 · 中小学·高中知识图谱';
+    var polEye = document.querySelector('.eyebrow');
+    if (polEye) polEye.textContent = '思想政治：高中必修与选择性必修 · 统编版';
+    var polPrimary = document.querySelector('.hero-actions a.btn-primary');
+    var polBrowse = document.querySelector('.hero-actions a.btn:not(.btn-primary)');
+    if (polPrimary) polPrimary.setAttribute('href', 'diagnose/?subject=politics');
+    if (polBrowse) polBrowse.setAttribute('href', 'explore/?subject=politics');
+    var polDemo = document.querySelector('.quiet-link a');
+    if (polDemo) {
+      polDemo.setAttribute('href', 'diagnose/?subject=politics&grade=' + encodeURIComponent('必修一') + '&demo=1');
+      polDemo.textContent = '先看一遍演示：必修一思想政治';
     }
   }
 
@@ -302,6 +316,7 @@
       if (id.indexOf('cng_') === 0) return 'geography';
       if (id.indexOf('cnb_') === 0) return 'biology';
       if (id.indexOf('cnk_') === 0) return 'chemistry';
+      if (id.indexOf('cnz_') === 0) return 'politics';
       return 'math';
     }
     function subjectOfStd(id) {
@@ -315,6 +330,7 @@
       if (id.indexOf('cgs-') === 0) return 'geography';
       if (id.indexOf('cbs-') === 0) return 'biology';
       if (id.indexOf('cks-') === 0) return 'chemistry';
+      if (id.indexOf('czs-') === 0) return 'politics';
       return 'math';
     }
     var wantEnglish = subject === 'english';
@@ -324,6 +340,7 @@
     var wantGeography = subject === 'geography';
     var wantBiology = subject === 'biology';
     var wantChemistry = subject === 'chemistry';
+    var wantPolitics = subject === 'politics';
     topics = topics.filter(function (topic) { return (topic.subject || subjectOfId(topic.id)) === subject; });
     deps = deps.filter(function (edge) { return subjectOfId(edge.topicId) === subject; });
     items = items.filter(function (item) { return subjectOfStd(item.id) === subject; });
@@ -371,8 +388,8 @@
       link.append(stage, name, count, split);
       grades.append(link);
     }
-    var from = wantPhysics ? 8 : (wantEnglish ? 3 : (wantChemistry ? 9 : (wantHistory || wantGeography || wantBiology ? 7 : 1)));
-    var to = wantPrimary ? 6 : (wantChemistry ? 9 : (wantGeography || wantBiology ? 8 : 9));
+    var from = wantPolitics ? 10 : (wantPhysics ? 8 : (wantEnglish ? 3 : (wantChemistry ? 9 : (wantHistory || wantGeography || wantBiology ? 7 : 1))));
+    var to = wantPolitics ? 9 : (wantPrimary ? 6 : (wantGeography || wantBiology ? 8 : 9));
     for (var g = from; g <= to; g++) {
       var list = topics.filter(function (topic) { return topic.grade === g; });
       var up = list.filter(function (topic) { return topic.semester === '上'; }).length;
@@ -398,8 +415,19 @@
     } else if (wantBiology) {
       /* 初中生物只到八年级，九年级没有生物课 */
     } else if (wantChemistry) {
-      var chemHs = topics.filter(function (topic) { return topic.grade === 10; });
-      if (chemHs.length) addCard(10, '高中化学', '必修一', 'is-senior', '必修第一册', 'explore/?subject=chemistry&grade=10');
+      addCard(10, '高中化学', '必修一', 'is-senior', '必修第一册', 'explore/?subject=chemistry&grade=10');
+      addCard(11, '高中化学', '必修二', 'is-senior', '必修第二册', 'explore/?subject=chemistry&grade=11');
+      addCard(12, '高中化学', '选必一', 'is-senior', '选择性必修第一册', 'explore/?subject=chemistry&grade=12');
+      addCard(13, '高中化学', '选必二', 'is-senior', '选择性必修第二册', 'explore/?subject=chemistry&grade=13');
+      addCard(14, '高中化学', '选必三', 'is-senior', '选择性必修第三册', 'explore/?subject=chemistry&grade=14');
+    } else if (wantPolitics) {
+      addCard(10, '高中思想政治', '必修一', 'is-senior', '必修第一册', 'explore/?subject=politics&grade=10');
+      addCard(11, '高中思想政治', '必修二', 'is-senior', '必修第二册', 'explore/?subject=politics&grade=11');
+      addCard(12, '高中思想政治', '必修三', 'is-senior', '必修第三册', 'explore/?subject=politics&grade=12');
+      addCard(13, '高中思想政治', '必修四', 'is-senior', '必修第四册', 'explore/?subject=politics&grade=13');
+      addCard(14, '高中思想政治', '选必一', 'is-senior', '选择性必修第一册', 'explore/?subject=politics&grade=14');
+      addCard(15, '高中思想政治', '选必二', 'is-senior', '选择性必修第二册', 'explore/?subject=politics&grade=15');
+      addCard(16, '高中思想政治', '选必三', 'is-senior', '选择性必修第三册', 'explore/?subject=politics&grade=16');
     } else if (wantPhysics) {
       addCard(10, '高中物理', '必修一', 'is-senior', '必修第一册', 'explore/?subject=physics&grade=10');
       addCard(11, '高中物理', '必修二', 'is-senior', '必修第二册', 'explore/?subject=physics&grade=11');
